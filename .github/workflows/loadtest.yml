@@ -1,0 +1,29 @@
+name: loadtest
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: 'Target base URL (staging)'
+        required: true
+      communities:
+        description: 'Comma-separated community IDs'
+        required: false
+        default: 'alpha,beta,gamma'
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install k6
+        uses: grafana/setup-k6-action@v1
+        with:
+          version: v0.48.0
+      - name: Run smoke
+        working-directory: loadtest
+        run: BASE_URL="${{ github.event.inputs.base_url }}" k6 run k6-http-smoke.js
+      - name: Run 10k-ccu approximation
+        working-directory: loadtest
+        env:
+          BASE_URL: ${{ github.event.inputs.base_url }}
+          COMMUNITIES: ${{ github.event.inputs.communities }}
+        run: k6 run k6-ccu-10k.js
